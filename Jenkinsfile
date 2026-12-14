@@ -35,12 +35,20 @@ pipeline {
 
         stage('Deploy to Kubernetes') {
             steps {
-                bat '''
-                    kubectl set image deployment/jenkins-demo1 nginx=%DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER%
-                    if errorlevel 1 exit /b 1
+                withCredentials([file(
+                    credentialsId: 'kubeconfig',
+                    variable: 'KUBECONFIG'
+                )]) {
+                    bat '''
+                        kubectl get nodes
+                        if errorlevel 1 exit /b 1
 
-                    kubectl rollout status deployment/jenkins-demo1 --timeout=180s
-                '''
+                        kubectl set image deployment/jenkins-demo1 nginx=%DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER%
+                        if errorlevel 1 exit /b 1
+
+                        kubectl rollout status deployment/jenkins-demo1 --timeout=180s
+                    '''
+                }
             }
         }
     }
